@@ -156,7 +156,7 @@ nav svg{width:24px;height:24px}nav button.on{color:var(--g)}
 <div class="player" id="player" hidden>
  <div class="r"><div class="now" id="now">—</div>
  <button class="pbtn" id="prev" aria-label="Verset précédent">⏮</button><button class="pbtn main" id="play" aria-label="Lecture">▶</button><button class="pbtn" id="next" aria-label="Verset suivant">⏭</button></div>
- <div class="opts"><select id="rec" aria-label="Récitateur"></select><button id="spd">1×</button><button id="rep">Répéter ×1</button><button id="tts">Trad. à voix haute</button></div>
+ <div class="opts"><select id="rec" aria-label="Récitateur"></select><button id="spd">1×</button><button id="rep">Répéter ×1</button><button id="tts">Trad. à voix haute</button><button id="openr">Voir le texte</button></div>
  <div class="err" id="err" hidden></div>
 </div>
 <audio id="au" preload="auto"></audio>
@@ -190,16 +190,17 @@ function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggl
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 document.body.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){const[s,a]=b.dataset.go.split(':');openSurah(+s,+a,b.hasAttribute('data-auto'))}});
 
-/* ---------- AUDIO (récitateurs) ---------- */
-const RECS=[['ar.alafasy','Mishary Alafasy',128],['ar.abdulbasitmurattal','Abdul Basit',192],['ar.minshawi','Al-Minshawi',128],['ar.husary','Al-Husary',128],['ar.mahermuaiqly','Maher al-Muaiqly',128],['ar.abdurrahmaansudais','As-Sudais',192],['ar.saoodshuraym','Ash-Shuraim',64],['ar.shaatree','Abu Bakr ash-Shatri',128],['ar.ahmedajamy','Ahmed al-Ajamy',128],['ar.hudhaify','Al-Hudhaify',128],['ar.muhammadayyoub','Muhammad Ayyub',128],['ar.abdullahbasfar','Abdullah Basfar',192]];
+/* ---------- AUDIO ---------- */
+// [id, nom, débit, mp3quran, quranicaudio, everyayah]
+const RECS=[['ar.alafasy','Mishary Alafasy',128,'server8.mp3quran.net/afs','mishaari_raashid_al_3afaasee','Alafasy_128kbps'],['ar.abdulbasitmurattal','Abdul Basit',192,'server7.mp3quran.net/basit','abdul_basit_murattal','Abdul_Basit_Murattal_192kbps'],['ar.minshawi','Al-Minshawi',128,'server10.mp3quran.net/minsh','muhammad_siddeeq_al-minshaawee','Minshawy_Murattal_128kbps'],['ar.husary','Al-Husary',128,'server13.mp3quran.net/husr','mahmood_khaleel_al-husaree','Husary_128kbps'],['ar.mahermuaiqly','Maher al-Muaiqly',128,'server12.mp3quran.net/maher','maher_almu3aiqly/year1440','MaherAlMuaiqly128kbps'],['ar.abdurrahmaansudais','As-Sudais',192,'server11.mp3quran.net/sds','abdurrahmaan_as-sudays','Abdurrahmaan_As-Sudais_192kbps'],['ar.saoodshuraym','Ash-Shuraim',64,'server7.mp3quran.net/shur','sa3ood_al-shuraym','Saood_ash-Shuraym_128kbps'],['ar.shaatree','Abu Bakr ash-Shatri',128,'server11.mp3quran.net/shatri','abu_bakr_ash-shaatree','Abu_Bakr_Ash-Shaatree_128kbps'],['ar.ahmedajamy','Ahmed al-Ajamy',128,'server10.mp3quran.net/ajm','ahmed_ibn_3ali_al-3ajamy','Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net'],['ar.hudhaify','Al-Hudhaify',128,'server9.mp3quran.net/hthfi','huthayfi','Hudhaify_128kbps'],['ar.muhammadayyoub','Muhammad Ayyub',128,'server8.mp3quran.net/ayyub','muhammad_ayyoob','Muhammad_Ayyoub_128kbps'],['ar.abdullahbasfar','Abdullah Basfar',192,'server6.mp3quran.net/bsfr','abdullaah_basfar','Abdullah_Basfar_192kbps']];
 let rec=LS.get('rec','ar.alafasy'),rate=LS.get('rate',1),tts=LS.get('tts',false),reps=1,repLeft=0,z=LS.get('z',1);
 let layers=LS.get('layers',{ar:1,tr:1,fr:1}),hideAr=false;
-let cs=0,idx=-1,playing=false,tries=[];
-const au=$('au');
-const recInfo=()=>RECS.find(r=>r[0]===rec)||RECS[0];
-const EA={'ar.alafasy':'Alafasy_128kbps','ar.abdulbasitmurattal':'Abdul_Basit_Murattal_192kbps','ar.minshawi':'Minshawy_Murattal_128kbps','ar.husary':'Husary_128kbps','ar.mahermuaiqly':'MaherAlMuaiqly128kbps','ar.abdurrahmaansudais':'Abdurrahmaan_As-Sudais_192kbps','ar.saoodshuraym':'Saood_ash-Shuraym_128kbps','ar.shaatree':'Abu_Bakr_Ash-Shaatree_128kbps','ar.ahmedajamy':'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net','ar.hudhaify':'Hudhaify_128kbps','ar.muhammadayyoub':'Muhammad_Ayyoub_128kbps','ar.abdullahbasfar':'Abdullah_Basfar_192kbps'};
-const p3=n=>String(n).padStart(3,'0');
-const urls=g=>[`https://everyayah.com/data/${EA[rec]}/${p3(cs)}${p3(idx+1)}.mp3`,...[...new Set([recInfo()[2],128,64,192])].map(b=>`https://cdn.islamic.network/quran/audio/${b}/${rec}/${g}.mp3`)];
+let cs=0,mode='',ps=0,idx=-1,playing=false,tries=[],seekT=0,lastSave=0,pre=null;
+const au=$('au'),p3=n=>String(n).padStart(3,'0');
+const R=()=>RECS.find(r=>r[0]===rec)||RECS[0];
+const brs=()=>[...new Set([R()[2],128,64,192])];
+const ayUrls=(s,i)=>[`https://everyayah.com/data/${R()[5]}/${p3(s)}${p3(i+1)}.mp3`,...brs().map(b=>`https://cdn.islamic.network/quran/audio/${b}/${rec}/${START[s-1]+i+1}.mp3`)];
+const suUrls=s=>[...brs().map(b=>`https://cdn.islamic.network/quran/audio-surah/${b}/${rec}/${s}.mp3`),`https://${R()[3]}/${p3(s)}.mp3`,`https://download.quranicaudio.com/quran/${R()[4]}/${p3(s)}.mp3`];
 
 /* ---------- liste ---------- */
 function renderList(){
@@ -209,71 +210,97 @@ function renderList(){
 $('q').oninput=renderList;
 $('slist').onclick=e=>{const b=e.target.closest('[data-s]');if(b)openSurah(+b.dataset.s)};
 function renderResume(){
- const p=LS.get('pos',null);
- $('resume').innerHTML=p&&Q[p.s-1]?`<div class="card resume"><span>On reprend ?<br><b>${esc(Q[p.s-1][1])}</b>, verset ${p.a}</span><button class="btn" data-go="${p.s}:${p.a}">Continuer</button></div>`:`<div class="card resume"><span>Nouveau ? Commence par les petites sourates.</span><button class="btn" data-go="112:1">Al-Ikhlas</button></div>`;
+ const c=LS.get('cpos',null),p=LS.get('pos',null);
+ $('resume').innerHTML=`<div class="card resume"><span><b>Écoute continue</b><br>${c?`Reprendre à ${esc(Q[c.s-1][1])}`:'Tout le Coran, sans coupure'}</span><button class="btn y" id="all">▶ ${c?'Reprendre':'Écouter'}</button></div>`+
+ (p&&Q[p.s-1]?`<div class="card resume" style="background:var(--g2)"><span>Ta lecture<br><b>${esc(Q[p.s-1][1])}</b>, verset ${p.a}</span><button class="btn" data-go="${p.s}:${p.a}">Lire</button></div>`:'');
+ $('all').onclick=()=>c?playSurah(c.s,c.t):playSurah(1);
 }
 
-/* ---------- lecteur ---------- */
+/* ---------- lecteur (texte) ---------- */
 const BISM='بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 function renderLayers(){
  $('layers').innerHTML=[['ar','Arabe'],['tr','Phonétique'],['fr','Français']].map(([k,l])=>`<button class="chip ${layers[k]?'on':''}" data-l="${k}">${l}</button>`).join('')+`<button class="chip ${hideAr?'on':''}" data-l="hide">Mémoriser</button>`;
 }
 $('layers').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;if(k==='hide'){hideAr=!hideAr;$('reader').classList.toggle('hide',hideAr)}else{layers[k]=layers[k]?0:1;if(!layers.ar&&!layers.tr&&!layers.fr)layers.fr=1;LS.set('layers',layers);renderReader()}renderLayers()};
 function openSurah(s,a,auto){
- show('read');stop();cs=s;const S=Q[s-1];
- renderLayers();renderReader();$('player').hidden=false;
- idx=a?a-1:-1;mark();updNow();
- if(auto)playAt(idx<0?0:idx);
+ show('read');cs=s;renderLayers();renderReader();$('player').hidden=false;
+ if(a>1){const el=$('ay'+(a-1));if(el)el.scrollIntoView({block:'center'})}else scrollTo(0,0);
+ LS.set('pos',{s,a:a||1});
+ if(auto)playAt(s,(a||1)-1);
 }
 function renderReader(){
  const S=Q[cs-1];
- $('reader').innerHTML=`<div class="shead"><div class="ar">${esc(S[0])}</div><h2>${esc(S[1])}</h2><p>« ${esc(S[2])} » · ${S[4].length} versets · ${S[3]==='meccan'?'La Mecque':'Médine'}</p><div class="row" style="justify-content:center"><button class="btn y" id="playall">▶ Écouter la sourate</button></div></div>`+
+ $('reader').innerHTML=`<div class="shead"><div class="ar">${esc(S[0])}</div><h2>${esc(S[1])}</h2><p>« ${esc(S[2])} » · ${S[4].length} versets · ${S[3]==='meccan'?'La Mecque':'Médine'}</p><div class="row" style="justify-content:center"><button class="btn y" id="playall">▶ Écouter en continu</button><button class="btn o" id="playvv" style="color:#fff;background:rgba(255,255,255,.18)">Verset par verset</button></div></div>`+
  (cs!==1&&cs!==9&&layers.ar?`<p class="ar bism">${BISM}</p>`:'')+
- S[4].map((v,i)=>`<article class="ay" id="ay${i}">${layers.ar?`<p class="ar">${esc(v[0])}</p>`:''}${layers.tr?`<p class="tr">${esc(v[2])}</p>`:''}${layers.fr?`<p class="fr">${esc(v[1])}</p>`:''}<div class="meta"><b>${cs}:${i+1}</b><button data-play="${i}">▶ Écouter</button></div></article>`).join('');
+ S[4].map((v,i)=>`<article class="ay" id="ay${i}">${layers.ar?`<p class="ar">${esc(v[0])}</p>`:''}${layers.tr?`<p class="tr">${esc(v[2])}</p>`:''}${layers.fr?`<p class="fr">${esc(v[1])}</p>`:''}<div class="meta"><b>${cs}:${i+1}</b><button data-play="${i}">▶ Ce verset</button></div></article>`).join('');
  document.documentElement.style.setProperty('--z',z);
- $('playall').onclick=()=>playAt(0);mark(false);
+ $('playall').onclick=()=>playSurah(cs);$('playvv').onclick=()=>playAt(cs,0);mark(false);
 }
-$('reader').onclick=e=>{const b=e.target.closest('[data-play]');if(b){playAt(+b.dataset.play);return}const a=e.target.closest('.hide .ay .ar');if(a)a.classList.toggle('peek')};
+$('reader').onclick=e=>{const b=e.target.closest('[data-play]');if(b){playAt(cs,+b.dataset.play);return}const a=e.target.closest('.hide .ay .ar');if(a)a.classList.toggle('peek')};
 $('back').onclick=()=>show('quran');
 const zoom=d=>{z=Math.min(1.8,Math.max(.7,+(z+d).toFixed(1)));LS.set('z',z);document.documentElement.style.setProperty('--z',z)};
 $('zp').onclick=()=>zoom(.1);$('zm').onclick=()=>zoom(-.1);
+// mémorise le dernier verset visible pour reprendre la lecture
+let st2;addEventListener('scroll',()=>{if(!$('v-read').classList.contains('on'))return;clearTimeout(st2);st2=setTimeout(()=>{const a=[...document.querySelectorAll('.ay')].find(e=>e.getBoundingClientRect().bottom>120);if(a)LS.set('pos',{s:cs,a:+a.id.slice(2)+1})},400)},{passive:true});
 
-function mark(scroll=true){document.querySelectorAll('.ay.cur').forEach(e=>e.classList.remove('cur'));const el=$('ay'+idx);if(el){el.classList.add('cur');if(scroll)el.scrollIntoView({behavior:'smooth',block:'center'})}}
+/* ---------- lecture audio ---------- */
+function mark(scroll=true){document.querySelectorAll('.ay.cur').forEach(e=>e.classList.remove('cur'));if(mode!=='verse'||cs!==ps)return;const el=$('ay'+idx);if(el){el.classList.add('cur');if(scroll)el.scrollIntoView({behavior:'smooth',block:'center'})}}
 function updNow(){
- const S=Q[cs-1];if(!S)return;
- $('now').innerHTML=`${esc(S[1])}${idx>=0?' · verset '+(idx+1):''}<small>${esc(recInfo()[1])}</small>`;
+ $('player').hidden=!ps&&!cs;
+ const S=Q[ps-1];
+ $('now').innerHTML=S?`${esc(S[1])} · ${mode==='cont'?'écoute continue':'verset '+(idx+1)}<small>${esc(R()[1])}</small>`:'Prêt à écouter<small>'+esc(R()[1])+'</small>';
  $('play').textContent=playing?'⏸':'▶';
- if('mediaSession' in navigator&&idx>=0){try{navigator.mediaSession.metadata=new MediaMetadata({title:`${S[1]} — verset ${idx+1}`,artist:recInfo()[1],album:'Noor'})}catch(e){}}
-}
-function playAt(i,isRep){
- const S=Q[cs-1];if(!S)return;
- if(i<0)i=0;
- if(i>=S[4].length){addTo('heard',cs);if(cs<114){openSurah(cs+1,1);playAt(0)}else stop();return}
- idx=i;if(!isRep)repLeft=reps-1;
- try{speechSynthesis.cancel()}catch(e){}
- tries=urls(START[cs-1]+i+1);src();
- mark();updNow();LS.set('pos',{s:cs,a:i+1});
+ $('rep').hidden=$('tts').hidden=mode==='cont';
+ if('mediaSession' in navigator&&S){try{navigator.mediaSession.metadata=new MediaMetadata({title:mode==='cont'?`${S[1]} (${ps})`:`${S[1]} — verset ${idx+1}`,artist:R()[1],album:'Noor — Coran'})}catch(e){}}
 }
 function src(){
- const u=tries.shift();if(!u){playing=false;updNow();$('err').hidden=false;$('err').textContent="Le son est bloqué ici : ouvre Noor depuis son lien dans Safari (pas dans Claude ni dans l'aperçu de l'app Fichiers).";return}
+ const u=tries.shift();
+ if(!u){playing=false;updNow();$('err').hidden=false;$('err').textContent="Audio introuvable pour ce récitateur. Essaie un autre récitateur.";return}
  au.src=u;au.playbackRate=rate;
- au.play().then(()=>{playing=true;$('err').hidden=true;updNow()}).catch(err=>{if(err&&err.name==='NotAllowedError'){playing=false;updNow()}});
+ au.play().then(()=>{playing=true;$('err').hidden=true;updNow()}).catch(e=>{if(e&&e.name==='NotAllowedError'){playing=false;updNow()}});
 }
-au.onerror=()=>src();
+au.onerror=()=>{if(au.getAttribute('src'))src()};
+au.onloadedmetadata=()=>{if(seekT){au.currentTime=seekT;seekT=0}};
+function playSurah(s,t){
+ if(s>114){stop();return}
+ try{speechSynthesis.cancel()}catch(e){}
+ mode='cont';ps=s;seekT=t||0;pre=null;
+ tries=suUrls(s);src();mark();updNow();LS.set('cpos',{s,t:t||0});
+}
+function playAt(s,i,isRep){
+ const S=Q[s-1];if(!S)return;if(i<0)i=0;
+ if(i>=S[4].length){addTo('heard',s);if(s<114){if(cs===s)openSurah(s+1);playAt(s+1,0)}else stop();return}
+ mode='verse';ps=s;idx=i;if(!isRep)repLeft=reps-1;
+ try{speechSynthesis.cancel()}catch(e){}
+ tries=ayUrls(s,i);src();mark();updNow();
+}
+au.ontimeupdate=()=>{
+ if(mode!=='cont')return;
+ const now=Date.now();if(now-lastSave>5000){lastSave=now;LS.set('cpos',{s:ps,t:Math.floor(au.currentTime)})}
+ if(!pre&&au.duration&&au.duration-au.currentTime<45&&ps<114){pre=new Audio();pre.preload='auto';pre.src=suUrls(ps+1)[0]}
+};
 au.onended=()=>{
- const go=()=>{if(!playing)return;if(repLeft>0){repLeft--;playAt(idx,true)}else playAt(idx+1)};
- if(tts&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance(Q[cs-1][4][idx][1]);u.lang='fr-FR';u.onend=go;u.onerror=go;speechSynthesis.speak(u)}else go();
+ if(mode==='cont'){addTo('heard',ps);playSurah(ps+1);return}
+ const go=()=>{if(!playing)return;if(repLeft>0){repLeft--;playAt(ps,idx,true)}else playAt(ps,idx+1)};
+ if(tts&&'speechSynthesis' in window){const u=new SpeechSynthesisUtterance(Q[ps-1][4][idx][1]);u.lang='fr-FR';u.onend=go;u.onerror=go;speechSynthesis.speak(u)}else go();
 };
 function stop(){au.pause();try{speechSynthesis.cancel()}catch(e){}playing=false;updNow()}
-$('play').onclick=()=>{if(playing){stop();return}if(idx>=0&&au.src&&au.currentTime>0&&!au.ended)au.play().then(()=>{playing=true;updNow()});else playAt(Math.max(0,idx))};
-$('next').onclick=()=>playAt(idx+1);$('prev').onclick=()=>playAt(Math.max(0,idx-1));
-if('mediaSession' in navigator){try{navigator.mediaSession.setActionHandler('nexttrack',()=>playAt(idx+1));navigator.mediaSession.setActionHandler('previoustrack',()=>playAt(idx-1))}catch(e){}}
+$('play').onclick=()=>{
+ if(playing){stop();return}
+ if(ps&&au.currentTime>0&&!au.ended){au.play().then(()=>{playing=true;updNow()});return}
+ if(mode==='verse')playAt(ps,idx);else{const c=LS.get('cpos',null);cs&&!ps?playSurah(cs):c?playSurah(c.s,c.t):playSurah(1)}
+};
+$('next').onclick=()=>mode==='verse'?playAt(ps,idx+1):playSurah((ps||0)+1);
+$('prev').onclick=()=>mode==='verse'?playAt(ps,Math.max(0,idx-1)):playSurah(Math.max(1,ps-1));
+$('openr').onclick=()=>{if(ps)openSurah(ps,mode==='verse'?idx+1:1)};
+if('mediaSession' in navigator){try{navigator.mediaSession.setActionHandler('nexttrack',()=>$('next').click());navigator.mediaSession.setActionHandler('previoustrack',()=>$('prev').click())}catch(e){}}
 $('rec').innerHTML=RECS.map(([k,l])=>`<option value="${k}" ${k===rec?'selected':''}>${l}</option>`).join('');
-$('rec').onchange=e=>{rec=e.target.value;LS.set('rec',rec);if(playing)playAt(idx);else updNow()};
+$('rec').onchange=e=>{rec=e.target.value;LS.set('rec',rec);if(playing){mode==='cont'?playSurah(ps,Math.floor(au.currentTime)):playAt(ps,idx)}else{au.removeAttribute('src');updNow()}};
 const SP=[.75,1,1.25,1.5];$('spd').textContent=rate+'×';
 $('spd').onclick=()=>{rate=SP[(SP.indexOf(rate)+1)%SP.length];LS.set('rate',rate);au.playbackRate=rate;$('spd').textContent=rate+'×'};
 $('rep').onclick=()=>{reps=reps===1?3:reps===3?5:1;repLeft=reps-1;$('rep').textContent='Répéter ×'+reps;$('rep').classList.toggle('on',reps>1)};
 $('tts').classList.toggle('on',tts);$('tts').onclick=()=>{tts=!tts;LS.set('tts',tts);$('tts').classList.toggle('on',tts)};
+updNow();
 
 /* ---------- prophètes ---------- */
 const P=[
