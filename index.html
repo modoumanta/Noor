@@ -123,7 +123,7 @@ input.search{width:100%;padding:13px 16px;border-radius:16px;border:2px solid va
 .cnt .big{width:130px;height:130px;border-radius:50%;background:var(--g);color:#fff;font-size:38px;font-weight:900;box-shadow:0 5px 0 #0b5241}
 .cnt .big:active{transform:translateY(4px);box-shadow:none}
 </style>
-<div class="card" style="background:var(--y2)"><b>Pour apprendre :</b> active le mode test, essaie de réciter de mémoire, puis touche le texte pour vérifier. Marque « Je la connais » quand c'est acquis.<div class="row"><button class="btn y" id="tmode">Mode test : non</button></div></div>
+<div class="card" style="background:var(--y2)"><b>Pour apprendre :</b> active le mode test, essaie de réciter de mémoire, puis touche le texte pour vérifier. Marque « Je la connais » quand c'est acquis.<div class="row"><button class="btn y" id="tmode">Mode test : non</button><span id="phd"></span></div></div>
 <div id="dcats"></div>
 <div id="duas"></div>
 </section>
@@ -196,7 +196,10 @@ const RECS=[['ar.alafasy','Mishary Alafasy',128,'server8.mp3quran.net/afs','mish
 let rec=LS.get('rec','ar.alafasy'),rate=LS.get('rate',1),tts=LS.get('tts',false),reps=1,repLeft=0,z=LS.get('z',1);
 let layers=LS.get('layers',{ar:1,tr:1,fr:1}),hideAr=false,phon=LS.get('phon','fr');
 // Phonétique « française » : plus facile à lire pour un francophone
-const ph=s=>phon!=='fr'?s:s.replace(/\bal(sh|th|dh|[tdrzsnl])\1/gi,'a$1-$1').replace(/sh/gi,m=>m[0]==='S'?'Ch':'ch').replace(/[td]h/gi,m=>m[0]<'a'?'Z':'z').replace(/j/g,'dj').replace(/J/g,'Dj').replace(/(?<!o)u/g,'ou').replace(/(?<!O)U/g,'Ou').replace(/ʿ/g,"'");
+const ph=s=>phon!=='fr'?s:s.replace(/\bal(sh|th|dh|[tdrzsnl])\1/gi,'a$1-$1').replace(/sh/gi,m=>m[0]==='S'?'Ch':'ch').replace(/[td]h/gi,m=>m[0]<'a'?'Z':'z').replace(/j/g,'dj').replace(/J/g,'Dj').replace(/(?<!o)u/g,'ou').replace(/(?<!O)U/g,'Ou').replace(/û/g,'oû').replace(/Û/g,'Oû').replace(/[ʿ‘’]/g,"'");
+const phAll=()=>document.querySelectorAll('[data-pho]').forEach(e=>e.textContent=ph(e.dataset.pho));
+const phBtn=()=>`<button class="chip" data-ph>Phonétique : ${phon==='fr'?'française':'classique'}</button>`;
+document.body.addEventListener('click',e=>{if(!e.target.closest('[data-ph]'))return;phon=phon==='fr'?'cl':'fr';LS.set('phon',phon);renderHome();renderDuas();if(cs)renderReader(),renderLayers();phAll()});
 let cs=0,mode='',ps=0,idx=-1,playing=false,tries=[],seekT=0,lastSave=0,pre=null;
 const au=$('au'),p3=n=>String(n).padStart(3,'0');
 const R=()=>RECS.find(r=>r[0]===rec)||RECS[0];
@@ -221,9 +224,9 @@ function renderResume(){
 /* ---------- lecteur (texte) ---------- */
 const BISM='بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 function renderLayers(){
- $('layers').innerHTML=[['ar','Arabe'],['tr','Phonétique'],['fr','Français']].map(([k,l])=>`<button class="chip ${layers[k]?'on':''}" data-l="${k}">${l}</button>`).join('')+`<button class="chip ${hideAr?'on':''}" data-l="hide">Mémoriser</button><button class="chip" data-l="ph">Phonétique : ${phon==='fr'?'française':'classique'}</button>`;
+ $('layers').innerHTML=[['ar','Arabe'],['tr','Phonétique'],['fr','Français']].map(([k,l])=>`<button class="chip ${layers[k]?'on':''}" data-l="${k}">${l}</button>`).join('')+`<button class="chip ${hideAr?'on':''}" data-l="hide">Mémoriser</button>${phBtn()}`;
 }
-$('layers').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;if(k==='ph'){phon=phon==='fr'?'cl':'fr';LS.set('phon',phon);renderReader()}else if(k==='hide'){hideAr=!hideAr;$('reader').classList.toggle('hide',hideAr)}else{layers[k]=layers[k]?0:1;if(!layers.ar&&!layers.tr&&!layers.fr)layers.fr=1;LS.set('layers',layers);renderReader()}renderLayers()};
+$('layers').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;if(k==='hide'){hideAr=!hideAr;$('reader').classList.toggle('hide',hideAr)}else{layers[k]=layers[k]?0:1;if(!layers.ar&&!layers.tr&&!layers.fr)layers.fr=1;LS.set('layers',layers);renderReader()}renderLayers()};
 function openSurah(s,a,auto){
  show('read');cs=s;renderLayers();renderReader();$('player').hidden=false;
  if(a>1){const el=$('ay'+(a-1));if(el)el.scrollIntoView({block:'center'})}else scrollTo(0,0);
@@ -427,12 +430,12 @@ const D=[
 ];
 
 const CATS=['Tout','À apprendre',...new Set(D.map(d=>d[0]))];let dcat='Tout',test=false;
-const duaCard=(d,i)=>`<div class="card du ${prog.known.includes(i)?'known':''}"><div class="lbl">${d[0]}</div><h3>${d[1]}</h3><p class="ar">${d[2]}</p><p class="tr">${d[3]}</p><p>${d[4]}</p>${d[6]?`<div class="note">${d[6]}</div>`:''}<p class="src">Source : ${d[5]}</p><div class="row">${d[7]?`<button class="btn" data-go="${d[7][0]}:${d[7][1]}" data-auto>▶ Écouter</button>`:''}<button class="btn ${prog.known.includes(i)?'':'o'}" data-k="${i}">${prog.known.includes(i)?'✓ Je la connais':'Je la connais'}</button></div></div>`;
-function renderDuas(){
+const duaCard=(d,i)=>`<div class="card du ${prog.known.includes(i)?'known':''}"><div class="lbl">${d[0]}</div><h3>${d[1]}</h3><p class="ar">${d[2]}</p><p class="tr">${ph(d[3])}</p><p>${d[4]}</p>${d[6]?`<div class="note">${d[6]}</div>`:''}<p class="src">Source : ${d[5]}</p><div class="row">${d[7]?`<button class="btn" data-go="${d[7][0]}:${d[7][1]}" data-auto>▶ Écouter</button>`:''}<button class="btn ${prog.known.includes(i)?'':'o'}" data-k="${i}">${prog.known.includes(i)?'✓ Je la connais':'Je la connais'}</button></div></div>`;
+function renderDuas(){$('phd').innerHTML=phBtn();
  $('dcats').innerHTML=CATS.map(c=>`<button class="chip ${c===dcat?'on':''}" data-c="${c}">${c}</button>`).join('');
  $('duas').innerHTML=`<p style="font-weight:800">${prog.known.length} / ${D.length} invocations apprises</p>`+D.map((d,i)=>[d,i]).filter(([d,i])=>dcat==='Tout'||(dcat==='À apprendre'?!prog.known.includes(i):d[0]===dcat)).map(([d,i])=>duaCard(d,i)).join('')+
  ((dcat==='Tout'||dcat==='Mosquée & prière')?`<div class="card"><h3>Compteur de dhikr</h3><p id="dk" style="text-align:center;font-weight:800;font-size:20px;margin:6px 0">Subhânallâh</p><div class="cnt"><button class="btn o" id="dr">0</button><button class="big" id="dc">0</button><span style="font-weight:800;color:var(--mute)">/ 33</span></div></div>`:'');
- const c=$('dc');if(c){let n=0,s=0;const L=['Subhânallâh','Al-hamdulillâh','Allâhu akbar'];c.onclick=()=>{n++;if(n>33){n=1;s=(s+1)%3}c.textContent=n;$('dk').textContent=L[s];if(navigator.vibrate)navigator.vibrate(n===33?80:12)};$('dr').onclick=()=>{n=0;s=0;c.textContent=0;$('dk').textContent=L[0]}}
+ const c=$('dc');if(c){let n=0,s=0;const L=['Subhânallâh','Al-hamdulillâh','Allâhu akbar'];c.onclick=()=>{n++;if(n>33){n=1;s=(s+1)%3}c.textContent=n;$('dk').textContent=ph(L[s]);if(navigator.vibrate)navigator.vibrate(n===33?80:12)};$('dr').onclick=()=>{n=0;s=0;c.textContent=0;$('dk').textContent=ph(L[0])};$('dk').textContent=ph(L[0])}
 }
 $('dcats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){dcat=b.dataset.c;renderDuas()}};
 $('duas').onclick=e=>{const k=e.target.closest('[data-k]');if(k){const i=+k.dataset.k;prog.known.includes(i)?prog.known.splice(prog.known.indexOf(i),1):prog.known.push(i);saveP();renderDuas();return}const t=e.target.closest('.test .du .ar,.test .du .tr');if(t)t.classList.toggle('peek')};
@@ -441,7 +444,7 @@ renderDuas();
 
 /* ---------- essentiel ---------- */
 $('ess').innerHTML=`
-<div class="card"><h2>Les 5 piliers de l’islam</h2><ol>
+<div style="margin-bottom:10px">${phBtn()}</div><div class="card"><h2>Les 5 piliers de l’islam</h2><ol>
 <li><b>La shahada</b> : attester qu’il n’y a de divinité qu’Allah et que Muhammad est Son messager.<p class="ar" style="font-size:22px;margin:4px 0">أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا رَسُولُ اللَّهِ</p></li>
 <li><b>La prière (salât)</b> : cinq fois par jour.</li>
 <li><b>La zakât</b> : l’aumône obligatoire, 2,5 % de l’épargne qui atteint le seuil (nisâb) et reste un an lunaire.</li>
@@ -457,19 +460,20 @@ $('ess').innerHTML=`
 <li>L’intention dans le cœur, puis « Bismillâh ».</li><li>Se laver les mains 3 fois.</li><li>Se rincer la bouche 3 fois.</li><li>Aspirer l’eau par le nez et la rejeter, 3 fois.</li><li>Se laver le visage 3 fois.</li><li>Les avant-bras jusqu’aux coudes, droit puis gauche, 3 fois.</li><li>Passer les mains mouillées sur la tête, une fois.</li><li>Essuyer les oreilles.</li><li>Se laver les pieds jusqu’aux chevilles, droit puis gauche, 3 fois.</li><li>Dire l’attestation d’après les ablutions (voir Invocations).</li></ol>
 <p><b>Annulent les ablutions</b> : besoins naturels, gaz, sommeil profond, perte de conscience. Après une relation intime ou les règles, il faut le grand lavage (ghusl).</p></div>
 <div class="card"><h2>La prière en bref</h2><ol>
-<li>Debout face à la qibla, l’intention, puis « Allâhu akbar ».</li><li>Réciter Al-Fâtiha, puis une autre sourate ou quelques versets (dans les 2 premières rak‘at).</li><li>S’incliner (rukû‘) : « Subhâna rabbiya-l-‘adhîm » 3 fois.</li><li>Se relever : « Sami‘a-llâhu liman hamidah, rabbanâ wa laka-l-hamd ».</li><li>Se prosterner (sujûd) : « Subhâna rabbiya-l-a‘lâ » 3 fois, s’asseoir, puis une seconde prosternation.</li><li>Après chaque 2 rak‘at et à la fin : s’asseoir pour le tashahhud ; à la fin ajouter la prière sur le Prophète ﷺ.</li><li>Terminer par « As-salâmu ‘alaykum wa rahmatu-llâh » à droite puis à gauche.</li></ol>
+<li>Debout face à la qibla, l’intention, puis « Allâhu akbar ».</li><li>Réciter Al-Fâtiha, puis une autre sourate ou quelques versets (dans les 2 premières rak‘at).</li><li>S’incliner (rukû‘) : « <i data-pho="Subhâna rabbiya-l-‘adhîm">Subhâna rabbiya-l-‘adhîm</i> » 3 fois.</li><li>Se relever : « <i data-pho="Sami‘a-llâhu liman hamidah, rabbanâ wa laka-l-hamd">Sami‘a-llâhu liman hamidah, rabbanâ wa laka-l-hamd</i> ».</li><li>Se prosterner (sujûd) : « <i data-pho="Subhâna rabbiya-l-a‘lâ">Subhâna rabbiya-l-a‘lâ</i> » 3 fois, s’asseoir, puis une seconde prosternation.</li><li>Après chaque 2 rak‘at et à la fin : s’asseoir pour le tashahhud ; à la fin ajouter la prière sur le Prophète ﷺ.</li><li>Terminer par « <i data-pho="As-salâmu ‘alaykum wa rahmatu-llâh">As-salâmu ‘alaykum wa rahmatu-llâh</i> » à droite puis à gauche.</li></ol>
 <button class="btn" data-auto data-go="1:1" style="margin-top:8px">Écouter Al-Fâtiha</button></div>
 <div class="card"><h2>Bonnes habitudes du quotidien</h2><ul>
-<li>Commencer chaque action par « Bismillâh », la finir par « Al-hamdulillâh ».</li>
-<li>Saluer par « As-salâmu ‘alaykum » ; répondre « Wa ‘alaykumu-s-salâm ».</li>
+<li>Commencer chaque action par « Bismillâh », la finir par « <i data-pho="Al-hamdulillâh">Al-hamdulillâh</i> ».</li>
+<li>Saluer par « <i data-pho="As-salâmu ‘alaykum">As-salâmu ‘alaykum</i> » ; répondre « <i data-pho="Wa ‘alaykumu-s-salâm">Wa ‘alaykumu-s-salâm</i> ».</li>
 <li>Manger et boire de la main droite, assis.</li>
-<li>Dire « In shâ’ Allâh » pour ce qu’on compte faire, « Mâ shâ’ Allâh » devant une chose qui plaît.</li>
+<li>Dire « <i data-pho="In shâ’ Allâh">In shâ’ Allâh</i> » pour ce qu’on compte faire, « <i data-pho="Mâ shâ’ Allâh">Mâ shâ’ Allâh</i> » devant une chose qui plaît.</li>
 <li>Être bon envers ses parents : c’est cité juste après l’adoration d’Allah dans le Coran (17:23).</li>
 <li>Réciter Al-Kahf le vendredi, et faire beaucoup de prières sur le Prophète ﷺ ce jour-là.</li>
 <li>Faire les adhkâr du matin et du soir (voir Invocations → Protection).</li></ul></div>
 <p style="font-size:13px;color:var(--mute);text-align:center">Résumé selon l’avis majoritaire ; pour le détail des écoles juridiques, demande à un imam de confiance.</p>`;
 
 
+phAll();
 /* ---------- aujourd'hui ---------- */
 const VJ=[[2,286],[2,152],[2,186],[3,139],[13,28],[94,5],[65,3],[39,53],[3,8],[20,114],[25,63],[49,13],[17,23],[29,69],[3,173],[8,46],[40,60],[50,16],[57,4],[64,11],[67,2],[93,5],[2,45],[16,97],[33,41],[55,13],[2,153],[14,7],[11,115],[42,30],[3,159]];
 function renderHome(){
@@ -479,15 +483,15 @@ function renderHome(){
  const di=dayN%D.length,d=D[di],pi=(prog.read.length<25?[...Array(25).keys()].find(i=>!prog.read.includes(i)):dayN%25);
  const qi=(dayN*7+3)%D.length,opts=[qi,(qi+5)%D.length,(qi+11)%D.length,(qi+17)%D.length].sort((a,b)=>((a*31+dayN)%13)-((b*31+dayN)%13));
  $('home').innerHTML=`
- <div class="card vd"><div class="lbl">Verset du jour · ${esc(Q[vs-1][1])} ${vs}:${va}</div><p class="ar">${esc(v[0])}</p><p class="tr">${esc(ph(v[2]))}</p><p>${esc(v[1])}</p><div class="row"><button class="btn" data-go="${vs}:${va}" data-auto>▶ Écouter</button><button class="btn o" data-go="${vs}:${va}">Lire la sourate</button><button class="chip" data-ph style="margin:0;align-self:center">Phonétique : ${phon==='fr'?'française':'classique'}</button></div></div>
- <div class="card"><div class="lbl">Invocation du jour · ${d[0]}</div><h3>${d[1]}</h3><p class="ar" style="font-size:24px;margin:4px 0">${d[2]}</p><p class="tr">${d[3]}</p><p style="margin:0">${d[4]}</p><div class="row"><button class="btn o" data-tab="dua">Toutes les invocations</button></div></div>
+ <div class="card vd"><div class="lbl">Verset du jour · ${esc(Q[vs-1][1])} ${vs}:${va}</div><p class="ar">${esc(v[0])}</p><p class="tr">${esc(ph(v[2]))}</p><p>${esc(v[1])}</p><div class="row"><button class="btn" data-go="${vs}:${va}" data-auto>▶ Écouter</button><button class="btn o" data-go="${vs}:${va}">Lire la sourate</button>${phBtn()}</div></div>
+ <div class="card"><div class="lbl">Invocation du jour · ${d[0]}</div><h3>${d[1]}</h3><p class="ar" style="font-size:24px;margin:4px 0">${d[2]}</p><p class="tr">${ph(d[3])}</p><p style="margin:0">${d[4]}</p><div class="row"><button class="btn o" data-tab="dua">Toutes les invocations</button></div></div>
  <div class="card" style="background:var(--g);color:#fff"><div class="lbl" style="color:var(--y)">Histoire du jour</div><h3 style="font-size:24px">${P[pi][0]} <span class="ar" style="font-size:24px">${P[pi][1]}</span></h3><p style="opacity:.9">${P[pi][4]}</p><button class="btn y" data-book="${pi}">Lire l'histoire</button></div>
- <div class="card qz" id="qz"><div class="lbl">Petit quiz</div><h3>Quand dit-on : <span class="tr">« ${D[qi][3]} »</span> ?</h3>${opts.map(o=>`<button class="opt" data-o="${o}">${D[o][1]}</button>`).join('')}<p id="qr" style="font-weight:800;margin:8px 0 0"></p></div>
+ <div class="card qz" id="qz"><div class="lbl">Petit quiz</div><h3>Quand dit-on : <span class="tr">« ${ph(D[qi][3])} »</span> ?</h3>${opts.map(o=>`<button class="opt" data-o="${o}">${D[o][1]}</button>`).join('')}<p id="qr" style="font-weight:800;margin:8px 0 0"></p></div>
  <div class="card prog"><div class="lbl">Ta progression</div>
  ${[['Invocations apprises',prog.known.length,D.length],['Histoires lues',prog.read.length,25],['Sourates écoutées en entier',prog.heard.length,114]].map(([l,a,b])=>`<div><span>${l}<em>${a} / ${b}</em></span><div class="bar"><i style="width:${a/b*100}%"></i></div></div>`).join('')}</div>`;
  $('qz').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||$('qz').dataset.done)return;$('qz').dataset.done=1;const ok=+b.dataset.o===qi;b.classList.add(ok?'ok':'ko');$('qz').querySelector(`[data-o="${qi}"]`).classList.add('ok');$('qr').textContent=ok?'Bravo ! Reviens demain pour une nouvelle question.':'Pas grave, maintenant tu sais ! Reviens demain.'};
 }
-$('home').addEventListener('click',e=>{if(e.target.closest('[data-ph]')){phon=phon==='fr'?'cl':'fr';LS.set('phon',phon);renderHome();return}const t=e.target.closest('[data-tab]');if(t)show(t.dataset.tab);const b=e.target.closest('[data-book]');if(b){show('proph');renderBook(+b.dataset.book)}});
+$('home').addEventListener('click',e=>{if(e.target.closest('[data-ph]'))return;const t=e.target.closest('[data-tab]');if(t)show(t.dataset.tab);const b=e.target.closest('[data-book]');if(b){show('proph');renderBook(+b.dataset.book)}});
 renderHome();
 }
 </script>
