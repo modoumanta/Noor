@@ -194,7 +194,9 @@ document.body.addEventListener('click',e=>{const b=e.target.closest('[data-go]')
 // [id, nom, débit, mp3quran, quranicaudio, everyayah]
 const RECS=[['ar.alafasy','Mishary Alafasy',128,'server8.mp3quran.net/afs','mishaari_raashid_al_3afaasee','Alafasy_128kbps'],['ar.abdulbasitmurattal','Abdul Basit',192,'server7.mp3quran.net/basit','abdul_basit_murattal','Abdul_Basit_Murattal_192kbps'],['ar.minshawi','Al-Minshawi',128,'server10.mp3quran.net/minsh','muhammad_siddeeq_al-minshaawee','Minshawy_Murattal_128kbps'],['ar.husary','Al-Husary',128,'server13.mp3quran.net/husr','mahmood_khaleel_al-husaree','Husary_128kbps'],['ar.mahermuaiqly','Maher al-Muaiqly',128,'server12.mp3quran.net/maher','maher_almu3aiqly/year1440','MaherAlMuaiqly128kbps'],['ar.abdurrahmaansudais','As-Sudais',192,'server11.mp3quran.net/sds','abdurrahmaan_as-sudays','Abdurrahmaan_As-Sudais_192kbps'],['ar.saoodshuraym','Ash-Shuraim',64,'server7.mp3quran.net/shur','sa3ood_al-shuraym','Saood_ash-Shuraym_128kbps'],['ar.shaatree','Abu Bakr ash-Shatri',128,'server11.mp3quran.net/shatri','abu_bakr_ash-shaatree','Abu_Bakr_Ash-Shaatree_128kbps'],['ar.ahmedajamy','Ahmed al-Ajamy',128,'server10.mp3quran.net/ajm','ahmed_ibn_3ali_al-3ajamy','Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net'],['ar.hudhaify','Al-Hudhaify',128,'server9.mp3quran.net/hthfi','huthayfi','Hudhaify_128kbps'],['ar.muhammadayyoub','Muhammad Ayyub',128,'server8.mp3quran.net/ayyub','muhammad_ayyoob','Muhammad_Ayyoub_128kbps'],['ar.abdullahbasfar','Abdullah Basfar',192,'server6.mp3quran.net/bsfr','abdullaah_basfar','Abdullah_Basfar_192kbps']];
 let rec=LS.get('rec','ar.alafasy'),rate=LS.get('rate',1),tts=LS.get('tts',false),reps=1,repLeft=0,z=LS.get('z',1);
-let layers=LS.get('layers',{ar:1,tr:1,fr:1}),hideAr=false;
+let layers=LS.get('layers',{ar:1,tr:1,fr:1}),hideAr=false,phon=LS.get('phon','fr');
+// Phonétique « française » : plus facile à lire pour un francophone
+const ph=s=>phon!=='fr'?s:s.replace(/\bal(sh|th|dh|[tdrzsnl])\1/gi,'a$1-$1').replace(/sh/gi,m=>m[0]==='S'?'Ch':'ch').replace(/[td]h/gi,m=>m[0]<'a'?'Z':'z').replace(/j/g,'dj').replace(/J/g,'Dj').replace(/(?<!o)u/g,'ou').replace(/(?<!O)U/g,'Ou').replace(/ʿ/g,"'");
 let cs=0,mode='',ps=0,idx=-1,playing=false,tries=[],seekT=0,lastSave=0,pre=null;
 const au=$('au'),p3=n=>String(n).padStart(3,'0');
 const R=()=>RECS.find(r=>r[0]===rec)||RECS[0];
@@ -219,9 +221,9 @@ function renderResume(){
 /* ---------- lecteur (texte) ---------- */
 const BISM='بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 function renderLayers(){
- $('layers').innerHTML=[['ar','Arabe'],['tr','Phonétique'],['fr','Français']].map(([k,l])=>`<button class="chip ${layers[k]?'on':''}" data-l="${k}">${l}</button>`).join('')+`<button class="chip ${hideAr?'on':''}" data-l="hide">Mémoriser</button>`;
+ $('layers').innerHTML=[['ar','Arabe'],['tr','Phonétique'],['fr','Français']].map(([k,l])=>`<button class="chip ${layers[k]?'on':''}" data-l="${k}">${l}</button>`).join('')+`<button class="chip ${hideAr?'on':''}" data-l="hide">Mémoriser</button><button class="chip" data-l="ph">Phonétique : ${phon==='fr'?'française':'classique'}</button>`;
 }
-$('layers').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;if(k==='hide'){hideAr=!hideAr;$('reader').classList.toggle('hide',hideAr)}else{layers[k]=layers[k]?0:1;if(!layers.ar&&!layers.tr&&!layers.fr)layers.fr=1;LS.set('layers',layers);renderReader()}renderLayers()};
+$('layers').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const k=b.dataset.l;if(k==='ph'){phon=phon==='fr'?'cl':'fr';LS.set('phon',phon);renderReader()}else if(k==='hide'){hideAr=!hideAr;$('reader').classList.toggle('hide',hideAr)}else{layers[k]=layers[k]?0:1;if(!layers.ar&&!layers.tr&&!layers.fr)layers.fr=1;LS.set('layers',layers);renderReader()}renderLayers()};
 function openSurah(s,a,auto){
  show('read');cs=s;renderLayers();renderReader();$('player').hidden=false;
  if(a>1){const el=$('ay'+(a-1));if(el)el.scrollIntoView({block:'center'})}else scrollTo(0,0);
@@ -232,7 +234,7 @@ function renderReader(){
  const S=Q[cs-1];
  $('reader').innerHTML=`<div class="shead"><div class="ar">${esc(S[0])}</div><h2>${esc(S[1])}</h2><p>« ${esc(S[2])} » · ${S[4].length} versets · ${S[3]==='meccan'?'La Mecque':'Médine'}</p><div class="row" style="justify-content:center"><button class="btn y" id="playall">▶ Écouter en continu</button><button class="btn o" id="playvv" style="color:#fff;background:rgba(255,255,255,.18)">Verset par verset</button></div></div>`+
  (cs!==1&&cs!==9&&layers.ar?`<p class="ar bism">${BISM}</p>`:'')+
- S[4].map((v,i)=>`<article class="ay" id="ay${i}">${layers.ar?`<p class="ar">${esc(v[0])}</p>`:''}${layers.tr?`<p class="tr">${esc(v[2])}</p>`:''}${layers.fr?`<p class="fr">${esc(v[1])}</p>`:''}<div class="meta"><b>${cs}:${i+1}</b><button data-play="${i}">▶ Ce verset</button></div></article>`).join('');
+ S[4].map((v,i)=>`<article class="ay" id="ay${i}">${layers.ar?`<p class="ar">${esc(v[0])}</p>`:''}${layers.tr?`<p class="tr">${esc(ph(v[2]))}</p>`:''}${layers.fr?`<p class="fr">${esc(v[1])}</p>`:''}<div class="meta"><b>${cs}:${i+1}</b><button data-play="${i}">▶ Ce verset</button></div></article>`).join('');
  document.documentElement.style.setProperty('--z',z);
  $('playall').onclick=()=>playSurah(cs);$('playvv').onclick=()=>playAt(cs,0);mark(false);
 }
@@ -477,7 +479,7 @@ function renderHome(){
  const di=dayN%D.length,d=D[di],pi=(prog.read.length<25?[...Array(25).keys()].find(i=>!prog.read.includes(i)):dayN%25);
  const qi=(dayN*7+3)%D.length,opts=[qi,(qi+5)%D.length,(qi+11)%D.length,(qi+17)%D.length].sort((a,b)=>((a*31+dayN)%13)-((b*31+dayN)%13));
  $('home').innerHTML=`
- <div class="card vd"><div class="lbl">Verset du jour · ${esc(Q[vs-1][1])} ${vs}:${va}</div><p class="ar">${esc(v[0])}</p><p class="tr">${esc(v[2])}</p><p>${esc(v[1])}</p><div class="row"><button class="btn" data-go="${vs}:${va}" data-auto>▶ Écouter</button><button class="btn o" data-go="${vs}:${va}">Lire la sourate</button></div></div>
+ <div class="card vd"><div class="lbl">Verset du jour · ${esc(Q[vs-1][1])} ${vs}:${va}</div><p class="ar">${esc(v[0])}</p><p class="tr">${esc(ph(v[2]))}</p><p>${esc(v[1])}</p><div class="row"><button class="btn" data-go="${vs}:${va}" data-auto>▶ Écouter</button><button class="btn o" data-go="${vs}:${va}">Lire la sourate</button><button class="chip" data-ph style="margin:0;align-self:center">Phonétique : ${phon==='fr'?'française':'classique'}</button></div></div>
  <div class="card"><div class="lbl">Invocation du jour · ${d[0]}</div><h3>${d[1]}</h3><p class="ar" style="font-size:24px;margin:4px 0">${d[2]}</p><p class="tr">${d[3]}</p><p style="margin:0">${d[4]}</p><div class="row"><button class="btn o" data-tab="dua">Toutes les invocations</button></div></div>
  <div class="card" style="background:var(--g);color:#fff"><div class="lbl" style="color:var(--y)">Histoire du jour</div><h3 style="font-size:24px">${P[pi][0]} <span class="ar" style="font-size:24px">${P[pi][1]}</span></h3><p style="opacity:.9">${P[pi][4]}</p><button class="btn y" data-book="${pi}">Lire l'histoire</button></div>
  <div class="card qz" id="qz"><div class="lbl">Petit quiz</div><h3>Quand dit-on : <span class="tr">« ${D[qi][3]} »</span> ?</h3>${opts.map(o=>`<button class="opt" data-o="${o}">${D[o][1]}</button>`).join('')}<p id="qr" style="font-weight:800;margin:8px 0 0"></p></div>
@@ -485,7 +487,7 @@ function renderHome(){
  ${[['Invocations apprises',prog.known.length,D.length],['Histoires lues',prog.read.length,25],['Sourates écoutées en entier',prog.heard.length,114]].map(([l,a,b])=>`<div><span>${l}<em>${a} / ${b}</em></span><div class="bar"><i style="width:${a/b*100}%"></i></div></div>`).join('')}</div>`;
  $('qz').onclick=e=>{const b=e.target.closest('[data-o]');if(!b||$('qz').dataset.done)return;$('qz').dataset.done=1;const ok=+b.dataset.o===qi;b.classList.add(ok?'ok':'ko');$('qz').querySelector(`[data-o="${qi}"]`).classList.add('ok');$('qr').textContent=ok?'Bravo ! Reviens demain pour une nouvelle question.':'Pas grave, maintenant tu sais ! Reviens demain.'};
 }
-$('home').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t)show(t.dataset.tab);const b=e.target.closest('[data-book]');if(b){show('proph');renderBook(+b.dataset.book)}});
+$('home').addEventListener('click',e=>{if(e.target.closest('[data-ph]')){phon=phon==='fr'?'cl':'fr';LS.set('phon',phon);renderHome();return}const t=e.target.closest('[data-tab]');if(t)show(t.dataset.tab);const b=e.target.closest('[data-book]');if(b){show('proph');renderBook(+b.dataset.book)}});
 renderHome();
 }
 </script>
