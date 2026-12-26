@@ -128,6 +128,12 @@ input.search{width:100%;padding:13px 16px;border-radius:16px;border:2px solid va
 <div id="duas"></div>
 </section>
 
+<section class="view" id="v-kh">
+<style>.kh .ar{font-size:28px;line-height:1.6;color:var(--g)}.kh h3{font-size:20px}.kh p{margin:6px 0}</style>
+<div class="card" style="background:var(--g);color:#fff"><div class="lbl" style="color:var(--y)">Serigne Touba</div><h2 style="font-size:24px">Cheikh Ahmadou Bamba <span class="ar" style="font-size:22px">الشيخ أحمد بمبا</span></h2><p style="opacity:.92">Né vers 1853 à Mbacké, dans le Baol, il fonde la Mouridiyya et la ville de Touba. Exilé par l'administration coloniale au Gabon (1895-1902) puis en Mauritanie, il répond par la patience et la non-violence. Il consacre sa vie au service du Prophète ﷺ et laisse des milliers de vers en arabe : les khassaïdes. Il meurt à Diourbel en 1927. Le Grand Magal de Touba commémore son départ en exil.</p></div>
+<div id="khl" class="kh"></div>
+<p style="font-size:13px;color:var(--mute);text-align:center">Les boutons ouvrent une recherche sur YouTube. Pour les textes complets, envoie-moi ton recueil et je les ajouterai.</p>
+</section>
 <section class="view" id="v-set">
 <style>
 .set h3{font-size:17px;margin-bottom:8px}.set .card p.ex{margin:8px 0 0;font-size:14px;background:var(--g2);padding:8px 12px;border-radius:12px}
@@ -157,8 +163,8 @@ input.search{width:100%;padding:13px 16px;border-radius:16px;border:2px solid va
 .opts button{padding:6px 12px;border-radius:12px;background:var(--g2);font-size:13px;font-weight:800;min-height:42px}
 .opts button.on{background:var(--g);color:#fff}
 .err{max-width:820px;margin:6px auto 0;font-size:13px;color:#c0392b;font-weight:700}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:6}
-nav button{color:var(--mute);padding:8px 0;font-size:11px;font-weight:800;min-height:64px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{color:var(--mute);padding:8px 0;font-size:10.5px;font-weight:800;min-height:64px;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav svg{width:24px;height:24px}nav button.on{color:var(--g)}
 </style>
 <div class="player" id="player" hidden>
@@ -173,6 +179,7 @@ nav svg{width:24px;height:24px}nav button.on{color:var(--g)}
 <button data-v="quran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></svg>Coran</button>
 <button data-v="proph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l2.5 5 5.5.8-4 3.9 1 5.5L12 15.6 7 18.2l1-5.5-4-3.9 5.5-.8z"/></svg>Prophètes</button>
 <button data-v="dua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 20c-2-3-3-7-2-10l3-5 2 6m7 9c2-3 3-7 2-10l-3-5-2 6"/></svg>Invocations</button>
+<button data-v="kh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>Khassaïdes</button>
 <button data-v="ess"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 21h18M5 21V10l7-6 7 6v11M10 21v-6h4v6"/></svg>Essentiel</button>
 </nav>
 
@@ -483,6 +490,22 @@ $('ess').innerHTML=`
 
 phAll();
 
+
+/* ---------- khassaïdes ---------- */
+const K=[
+['Mawâhibou Nâfi‘','مواهب النافع','Les dons de l’Utile','Louanges du Prophète ﷺ : son rang, ses qualités et les bienfaits de son amour.','mawahibou nafi'],
+['Matlaboul Fawzayni','مطلب الفوزين','La quête des deux réussites','Poème consacré à Touba : le Cheikh y demande pour la ville et ses habitants la réussite ici-bas et dans l’au-delà.','matlaboul fawzayni'],
+['Jazboul Qouloub','جذب القلوب','L’attraction des cœurs','Pour attirer les cœurs vers l’amour d’Allah et de Son Messager ﷺ.','jazboul qouloub'],
+['Massâlikoul Jinân','مسالك الجنان','Les itinéraires du Paradis','Grand traité de soufisme en vers : purification de l’âme, bon comportement, chemin vers Allah.','massalikoul jinan'],
+['Mounawwirou Soudour','منور الصدور','Ce qui illumine les poitrines','Enseignement de base : la foi (tawhîd), la pratique (fiqh) et le soufisme.','mounawirou soudour'],
+['Al-Jawharou Nafîs','الجوهر النفيس','La pierre précieuse','Règles pratiques de la purification et de la prière, mises en vers pour être apprises facilement.','jawharou nafis'],
+['Tazawwoudou Sighâr','تزود الصغار','Le viatique des jeunes','Les bases de la croyance pour les enfants et les débutants.','tazawoudou sighar'],
+['Jazâ’ou Chakour','جزاء الشكور','La récompense du Très Reconnaissant','Le Cheikh y raconte son expérience de l’exil et remercie Allah pour Sa protection.','jazaou chakour'],
+['Wa Kâna Haqqan','وكان حقا','« Et c’était un devoir »','Titre tiré du verset 30:47 : « Et c’était un devoir pour Nous de secourir les croyants. » Un chant de confiance et de gratitude.','wa kana haqqan'],
+['Mafâtîhoul Bichri','مفاتيح البشر','Les clés de la bonne nouvelle','Louanges et invocations pleines d’espoir en la miséricorde divine.','mafatihoul bichri'],
+['Mouqaddimatoul Amdâh','مقدمة الأمداح','L’introduction aux louanges','Ouverture du recueil des louanges du Prophète ﷺ.','mouqaddimatoul amdah'],
+['Yâ Khayra Dayfin','يا خير ضيف','Ô toi, le meilleur des hôtes','Poème de bienvenue au mois de Ramadan.','ya khayra dayfin']];
+$('khl').innerHTML=K.map(k=>`<div class="card"><p class="ar">${k[1]}</p><h3>${k[0]}</h3><p><i>${k[2]}</i></p><p>${k[3]}</p><div class="row"><a class="btn" style="text-decoration:none" href="https://www.youtube.com/results?search_query=${encodeURIComponent('khassida '+k[4])}" target="_blank" rel="noopener">▶ Écouter</a><a class="btn o" style="text-decoration:none" href="https://www.google.com/search?q=${encodeURIComponent('khassida '+k[4]+' texte arabe traduction')}" target="_blank" rel="noopener">Chercher le texte</a></div></div>`).join('');
 /* ---------- paramètres ---------- */
 const applyTheme=()=>{const th=LS.get('theme','auto');if(th==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=th};applyTheme();
 const seg=(k,opts,cur)=>opts.map(([v,l])=>`<button class="chip ${cur===v?'on':''}" data-set="${k}" data-v="${v}">${l}</button>`).join('');
