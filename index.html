@@ -40,7 +40,7 @@ header h1{font-size:30px;font-family:Amiri,serif;flex:1}
 .streak{background:rgba(255,255,255,.16);padding:8px 14px;border-radius:99px;font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px}
 .streak svg{width:18px;height:18px;fill:var(--y)}
 </style>
-<header><div class="wrap"><h1>Noor</h1><span class="streak" id="streak"></span></div></header>
+<header><div class="wrap"><h1>Noor</h1><span class="streak" id="streak"></span><button id="gear" aria-label="Paramètres" style="width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.16);display:grid;place-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
 
 <main class="wrap">
 
@@ -128,6 +128,14 @@ input.search{width:100%;padding:13px 16px;border-radius:16px;border:2px solid va
 <div id="duas"></div>
 </section>
 
+<section class="view" id="v-set">
+<style>
+.set h3{font-size:17px;margin-bottom:8px}.set .card p.ex{margin:8px 0 0;font-size:14px;background:var(--g2);padding:8px 12px;border-radius:12px}
+.set select{width:100%;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:16px;font-weight:700}
+</style>
+<h2 style="font-size:26px;margin:4px 0 12px">Paramètres</h2>
+<div id="set" class="set"></div>
+</section>
 <section class="view" id="v-ess">
 <style>
 .ess h2{font-size:22px;margin:0 0 10px}.ess ol,.ess ul{padding-inline-start:22px;margin:0}.ess li{margin-bottom:6px}
@@ -198,7 +206,7 @@ let layers=LS.get('layers',{ar:1,tr:1,fr:1}),hideAr=false,phon=LS.get('phon','fr
 // Phonétique « française » : plus facile à lire pour un francophone
 const ph=s=>phon!=='fr'?s:s.replace(/\bal(sh|th|dh|[tdrzsnl])\1/gi,'a$1-$1').replace(/sh/gi,m=>m[0]==='S'?'Ch':'ch').replace(/[td]h/gi,m=>m[0]<'a'?'Z':'z').replace(/j/g,'dj').replace(/J/g,'Dj').replace(/(?<!o)u/g,'ou').replace(/(?<!O)U/g,'Ou').replace(/û/g,'oû').replace(/Û/g,'Oû').replace(/[ʿ‘’]/g,"'");
 const phAll=()=>document.querySelectorAll('[data-pho]').forEach(e=>e.textContent=ph(e.dataset.pho));
-const phBtn=()=>`<button class="chip" data-ph>Phonétique : ${phon==='fr'?'française':'classique'}</button>`;
+const phBtn=()=>'';
 document.body.addEventListener('click',e=>{if(!e.target.closest('[data-ph]'))return;phon=phon==='fr'?'cl':'fr';LS.set('phon',phon);renderHome();renderDuas();if(cs)renderReader(),renderLayers();phAll()});
 let cs=0,mode='',ps=0,idx=-1,playing=false,tries=[],seekT=0,lastSave=0,pre=null;
 const au=$('au'),p3=n=>String(n).padStart(3,'0');
@@ -474,6 +482,34 @@ $('ess').innerHTML=`
 
 
 phAll();
+
+/* ---------- paramètres ---------- */
+const applyTheme=()=>{const th=LS.get('theme','auto');if(th==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=th};applyTheme();
+const seg=(k,opts,cur)=>opts.map(([v,l])=>`<button class="chip ${cur===v?'on':''}" data-set="${k}" data-v="${v}">${l}</button>`).join('');
+function renderSet(){
+ const ex=Q[0][4][6][2];
+ $('set').innerHTML=`
+ <div class="card"><h3>Phonétique</h3>${seg('phon',[['fr','Française'],['cl','Classique']],phon)}<p class="ex"><b>Exemple :</b> ${esc(ph(ex))}</p></div>
+ <div class="card"><h3>Affichage du Coran</h3>${[['ar','Arabe'],['tr','Phonétique'],['fr','Français']].map(([k,l])=>`<button class="chip ${layers[k]?'on':''}" data-set="layer" data-v="${k}">${l}</button>`).join('')}</div>
+ <div class="card"><h3>Taille du texte</h3><button class="chip" data-set="z" data-v="-1">A−</button><button class="chip" data-set="z" data-v="1">A+</button><p class="ar" style="font-size:calc(26px * ${z});margin:6px 0 0">${esc(Q[0][4][0][0])}</p></div>
+ <div class="card"><h3>Récitateur préféré</h3><select id="srec">${RECS.map(([k,l])=>`<option value="${k}" ${k===rec?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div class="card"><h3>Vitesse de récitation</h3>${seg('rate',[[.75,'0,75×'],[1,'1×'],[1.25,'1,25×'],[1.5,'1,5×']],rate)}</div>
+ <div class="card"><h3>Traduction lue à voix haute</h3><p style="margin:0 0 8px;font-size:14px;color:var(--mute)">En écoute verset par verset, la traduction française est lue après chaque verset.</p>${seg('tts',[[1,'Oui'],[0,'Non']],tts?1:0)}</div>
+ <div class="card"><h3>Thème</h3>${seg('theme',[['auto','Automatique'],['light','Clair'],['dark','Sombre']],LS.get('theme','auto'))}</div>
+ <div class="card"><h3>Ma progression</h3><p style="margin:0 0 8px;font-size:14px;color:var(--mute)">${prog.known.length} invocations apprises · ${prog.read.length} histoires lues · ${prog.heard.length} sourates écoutées</p><button class="btn o" id="rst">Remettre à zéro</button></div>`;
+ $('srec').onchange=e=>{rec=e.target.value;LS.set('rec',rec);$('rec').value=rec;updNow()};
+ $('rst').onclick=e=>{const b=e.currentTarget;if(b.dataset.c){prog.heard=[];prog.read=[];prog.known=[];saveP();renderSet();renderProphList();renderDuas()}else{b.dataset.c=1;b.textContent='Sûr ? Touche encore pour confirmer'}};
+}
+$('set').onclick=e=>{const b=e.target.closest('[data-set]');if(!b)return;const k=b.dataset.set,v=b.dataset.v;
+ if(k==='phon'){phon=v;LS.set('phon',phon);phAll();renderDuas()}
+ if(k==='layer'){layers[v]=layers[v]?0:1;if(!layers.ar&&!layers.tr&&!layers.fr)layers.fr=1;LS.set('layers',layers)}
+ if(k==='z')zoom(v*.1);
+ if(k==='rate'){rate=+v;LS.set('rate',rate);au.playbackRate=rate;$('spd').textContent=rate+'×'}
+ if(k==='tts'){tts=v==='1';LS.set('tts',tts);$('tts').classList.toggle('on',tts)}
+ if(k==='theme'){LS.set('theme',v);applyTheme()}
+ if(cs){renderLayers();renderReader()}
+ renderSet()};
+$('gear').onclick=()=>{show('set');renderSet()};
 /* ---------- aujourd'hui ---------- */
 const VJ=[[2,286],[2,152],[2,186],[3,139],[13,28],[94,5],[65,3],[39,53],[3,8],[20,114],[25,63],[49,13],[17,23],[29,69],[3,173],[8,46],[40,60],[50,16],[57,4],[64,11],[67,2],[93,5],[2,45],[16,97],[33,41],[55,13],[2,153],[14,7],[11,115],[42,30],[3,159]];
 function renderHome(){
